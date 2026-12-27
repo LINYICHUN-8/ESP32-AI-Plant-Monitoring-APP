@@ -1,0 +1,29 @@
+{
+  "model_name": "TomatoDiseaseClassifier",
+  "framework": "TensorFlow/Keras MobileNetV2 -> Core ML ML Program",
+  "input": {
+    "feature_name": "leaf_image",
+    "type": "Image (RGB)",
+    "width": 224,
+    "height": 224,
+    "shape": "1 x 224 x 224 x 3",
+    "requirements": "Input photo must already be cropped to a square. The model export does not perform center crop.",
+    "normalization": "Inside model: x / 127.5 - 1.0. App passes regular RGB pixels; do not normalize a second time."
+  },
+  "outputs": {
+    "classLabel": "String: top-1 label to display",
+    "classProbability": "Dictionary of class probabilities; optional, can be ignored by UI"
+  },
+  "labels": [
+    "healthy",
+    "Bacterial_spot",
+    "Early_blight",
+    "Late_blight",
+    "Leaf_Mold",
+    "Septoria_leaf_spot",
+    "Spider_mites",
+    "Target_Spot",
+    "Tomato_mosaic_virus",
+    "Tomato_Yellow_Leaf_Curl_Virus"
+  ]
+}

@@ -1,0 +1,7 @@
+# Model archive was saved with TensorFlow 2.21.0 / Keras 3.15.1.
+# Core ML Tools 9.0 is used for Core ML export.
+tensorflow==2.21.0
+keras==3.15.1
+coremltools==9.0
+numpy
+Pillow

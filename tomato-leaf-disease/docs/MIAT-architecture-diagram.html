@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>番茄葉辨識架構圖</title>
+<meta name="claude:search" content="MIAT architecture diagrams for a student group project that recognises tomato leaf diseases: an ESP32-CAM serves photos over Wi-Fi and an iPhone app classifies them with Core ML. Shows the physical architecture, IDEF0 function diagrams A-0, A0, A2 and A3 with input, control, output and mechanism arrows, and GRAFCET state diagrams for the system, the camera and the app. Black-and-red technical drawing style.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a set of engineering drawings for a report; precise and calm.
+   IDEA: a sheet of drafting-paper drawings; each drawing has a number and a title block, the way it will be redrawn in Visio.
+   PICTURE: the A0 IDEF0 staircase is the first-screen picture; below it, the other drawings.
+   COLOUR and TYPE: white paper, black lines, signal red only for the part Dan owns (A3 and Grafcet3); Archivo numbers with Noto Sans TC.
+   LAYOUT: one column of drawings at up to 1100px, each with a caption and a short ICOM table; drawings scroll sideways on a phone instead of shrinking. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f0f);--ink:light-dark(#111,#e8e8e8);--mut:light-dark(#555,#a8a8a8);--g1:light-dark(#e6e6e6,#262626);--card:light-dark(#f6f6f6,#181818);--red:#e4002b;--redbg:light-dark(#fdecef,#3a0f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1140px;margin:0 auto}
+h1{font:900 clamp(30px,5vw,48px)/1.08 "Noto Sans TC",sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.25;margin:0 0 4px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 b{font:800 30px/1 Archivo,sans-serif;font-stretch:112%;color:var(--red)}
+.lede{color:var(--mut);max-width:68ch;margin:0}
+section{border-top:2px solid var(--ink)}
+figure{margin:14px 0 0}
+.draw{overflow-x:auto;background:var(--card);border-radius:6px;padding:12px}
+.draw svg{display:block;width:100%;min-width:680px;height:auto;color:var(--ink)}
+figcaption{color:var(--mut);font-size:15px;margin-top:8px;max-width:75ch}
+svg text{font-family:"Noto Sans TC",sans-serif;fill:currentColor}
+.mine{fill:var(--redbg)}.redl{stroke:var(--red)}.redt{fill:var(--red)!important}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--g1);vertical-align:top}
+th{border-bottom:2px solid var(--ink)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+.warn{background:var(--redbg);border-left:4px solid var(--red);padding:10px 14px;margin-top:12px;border-radius:0 6px 6px 0}
+nav.scroll{display:flex;gap:8px;padding:10px max(5vw,16px);border-block:1px solid var(--g1);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--g1);border-radius:999px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover{border-color:var(--red)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <h1>番茄葉病害辨識：MIAT 系統架構圖</h1>
+  <p class="lede">分組專題 v1（2026-12-14，換成 10 類真模型）。組員 1 負責模型（Keras MobileNetV2，轉成 Core ML），組員 2 負責相機（ESP32-CAM），組員 3 負責 iPhone App 和最後整合；紅色標的是組員 3 的部分。圖照 MIAT 順序排：實體架構 → IDEF0 功能架構 → GRAFCET 行為模型。交報告前要用老師的 Visio 範本重畫。</p>
+</header>
+<nav class="scroll" aria-label="圖">
+  <a href="#p">實體架構</a><a href="#a-0">A-0</a><a href="#todo">交付清單</a><a href="#a0">A0</a><a href="#a1">A1 模型</a><a href="#a2">A2 相機</a><a href="#a3">A3 App</a><a href="#g0">Grafcet0</a><a href="#g2">Grafcet2</a><a href="#g3">Grafcet3</a><a href="#ic">介面契約</a>
+</nav>
+
+
+<section class="band" id="todo">
+  <h2><b>清單</b>每個人要交付的東西</h2>
+  <p class="lede">天數照組內進度表。「給誰」那一欄就是 IDEF0 裡的箭頭：誰的 Output 是誰的 Input。還沒拿到時先用「替代品」，三個人第 1 天就能同時開工。</p>
+  <table class="stack"><thead><tr><th>人</th><th>第幾天</th><th>交付物</th><th>給誰</th><th>怎樣算完成</th><th>還沒有時的替代品</th></tr></thead><tbody>
+    <tr><td>組員 1 模型</td><td>1</td><td>整理好的訓練照片（PlantVillage 番茄 10 類，正方形）</td><td>自己（A13）</td><td>10 類名稱和介面約定的標籤對得上</td><td>—</td></tr>
+    <tr><td>組員 1 模型</td><td>3</td><td>TomatoDiseaseClassifier.mlpackage 第一版</td><td>組員 3</td><td>輸出標籤字串完全符合契約；準不準不重要</td><td>App 用假函式，固定回傳「健康、0.9」</td></tr>
+    <tr><td>組員 1 模型</td><td>4</td><td>準確率報告（用 ESP32 實拍照片，含各類錯在哪）</td><td>全組、報告</td><td>測試照沒有用來訓練或調門檻</td><td>先用 PlantVillage 測試集（91.33%，2,734 張）</td></tr>
+    <tr><td>組員 1 模型</td><td>5</td><td>重訓後的新模型（不準時）</td><td>組員 3</td><td>直接換檔，App 不用改程式</td><td>沿用第一版</td></tr>
+    <tr><td>組員 1 模型</td><td>報告</td><td>A1 的 IDEF0（圖 4）、Grafcet1（圖 8）、訓練流程說明</td><td>組員 3 彙整</td><td>方塊和狀態編號和本頁一致</td><td>—</td></tr>
+    <tr><td>組員 2 相機</td><td>1</td><td>ESP32-CAM 拍得出照片（含 ESP32-CAM-MB 燒錄底板）</td><td>自己（A22）</td><td>序列埠印出影格大小</td><td>—</td></tr>
+    <tr><td>組員 2 相機</td><td>2</td><td><code>/latest</code> 網址、熱點名稱和密碼</td><td>組員 3</td><td>瀏覽器開得到 640×480 JPEG</td><td>組員 3 在電腦開假網址，固定回一張 JPEG</td></tr>
+    <tr><td>組員 2 相機</td><td>3</td><td>定時拍照、<code>X-Frame-Id</code>、第一張前回 503、照片讀寫有保護</td><td>組員 3</td><td>連抓 3 次，id 會變</td><td>—</td></tr>
+    <tr><td>組員 2 相機</td><td>4</td><td>30 張以上實拍照片（固定距離 20 cm、固定光線，健康葉加上拿得到的病葉）</td><td>組員 1</td><td>檔名標好類別</td><td>先用 PlantVillage 樣本</td></tr>
+    <tr><td>組員 2 相機</td><td>5</td><td>連續拍 30 分鐘的測試紀錄</td><td>全組、報告</td><td>沒有當機、沒有重開</td><td>—</td></tr>
+    <tr><td>組員 2 相機</td><td>報告</td><td>A2 的 IDEF0（圖 5）、Grafcet2（圖 9）、Arduino 程式（grafcet／datapath 寫法）、腳位表</td><td>組員 3 彙整</td><td>方塊和狀態編號和本頁一致</td><td>—</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>1</td><td>App 顯示內建照片；假網址；假模型函式</td><td>自己</td><td>不靠別人也能跑完 Grafcet3</td><td>—</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>2</td><td>App 抓到 <code>/latest</code></td><td>自己</td><td>先接假網址，再接真 ESP32</td><td>假網址</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>3</td><td>接上模型顯示結果；<b>晚上檢查點：整條線跑通</b></td><td>全組</td><td>放葉子 → 畫面出現病名</td><td>假模型</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>4</td><td>「無法判斷」「未連線」「相機沒有更新」三種狀態</td><td>全組</td><td>拔電、放白紙、停相機各測一次</td><td>—</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>5</td><td>換新模型、修 bug；反應時間量 10 次</td><td>全組</td><td>10 次都在 20 秒內</td><td>—</td></tr>
+    <tr><td>組員 3 App＋整合</td><td>報告</td><td>A-0、A0、A3、Grafcet0、Grafcet3、介面契約、整合測試表；彙整全組報告和 demo 影片</td><td>老師</td><td>照報告格式：問題、方法、設計、程式、實驗、結論、附件</td><td>—</td></tr>
+    <tr><td>全組</td><td>6–7</td><td>一起測試，確認需求都達成</td><td>老師</td><td>每條需求都有證據</td><td>—</td></tr></tbody></table>
+  <p class="lede" style="margin-top:10px">另外：期末還有每人各自一份「MIAT 逆向工程報告」（自己挑 GitHub 專案），和這份分組專題分開交。</p>
+</section>
+
+<section class="band" id="p">
+  <h2><b>圖 1</b>實體架構</h2>
+  <figure><div class="draw">
+  <svg viewBox="0 0 900 250" role="img" aria-label="實體架構：ESP32-CAM 開熱點，iPhone 經 HTTP 抓照片，Mac 訓練的模型內建在 App">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.6">
+      <rect x="20" y="70" width="150" height="70" rx="6"/><rect x="290" y="60" width="200" height="90" rx="6"/><rect x="640" y="60" width="230" height="90" rx="6" class="mine redl"/><rect x="640" y="190" width="230" height="46" rx="6" stroke-dasharray="5 4"/>
+      <line x1="170" y1="105" x2="288" y2="105" marker-end="url(#ar)"/><line x1="490" y1="105" x2="638" y2="105" marker-end="url(#ar)"/><line x1="755" y1="190" x2="755" y2="152" marker-end="url(#ar)"/>
+    </g>
+    <text x="95" y="100" text-anchor="middle" font-size="15" font-weight="700">番茄葉</text><text x="95" y="122" text-anchor="middle" font-size="12">白背景、距離 20 cm</text>
+    <text x="390" y="92" text-anchor="middle" font-size="15" font-weight="700">ESP32-CAM</text><text x="390" y="114" text-anchor="middle" font-size="12">OV2640（硬體 JPEG）</text><text x="390" y="134" text-anchor="middle" font-size="12">Wi-Fi AP 192.168.4.1</text>
+    <text x="755" y="92" text-anchor="middle" font-size="15" font-weight="700" class="redt">iPhone App</text><text x="755" y="114" text-anchor="middle" font-size="12">Core ML ＋ Neural Engine</text><text x="755" y="134" text-anchor="middle" font-size="12">連 ESP32 熱點（離線）</text>
+    <text x="755" y="218" text-anchor="middle" font-size="12">Mac：Keras → Core ML 模型</text>
+    <text x="229" y="96" text-anchor="middle" font-size="12">光</text>
+    <text x="564" y="96" text-anchor="middle" font-size="12">HTTP GET /latest</text><text x="564" y="124" text-anchor="middle" font-size="12">JPEG 640×480</text>
+    <text x="762" y="176" font-size="12">內建在 App</text>
+    <text x="390" y="180" text-anchor="middle" font-size="12">燒錄：ESP32-CAM-MB 底板</text>
+  </svg></div>
+  <figcaption>ESP32-CAM 沒有 USB 孔，要用 ESP32-CAM-MB 底板燒錄。iPhone 連的是 ESP32 的熱點，沒有網路，所以辨識全在手機上離線做。</figcaption></figure>
+</section>
+
+<section class="band" id="a-0">
+  <h2><b>圖 2</b>IDEF0 A-0：整個系統是一個方塊</h2>
+  <figure><div class="draw" id="fAm0"></div>
+  <figcaption>Input 從左邊進、Control 從上面進、Output 從右邊出、Mechanism 從下面進。</figcaption></figure>
+</section>
+
+<section class="band" id="a0">
+  <h2><b>圖 3</b>IDEF0 A0：三個功能，一人一個</h2>
+  <figure><div class="draw" id="fA0"></div>
+  <figcaption>A1 在系統執行前就做完，產出的 TomatoDiseaseClassifier 是 A3 用的工具，所以從 A3 下方進來（Mechanism），不是從左邊進來（Input）。這樣第 5 天換新模型時，A3 的 I/C/O 都不用改。</figcaption></figure>
+  <table class="stack"><thead><tr><th>方塊</th><th>Input</th><th>Control</th><th>Output</th><th>Mechanism</th></tr></thead><tbody>
+    <tr><td>A1 訓練分類模型</td><td>PlantVillage 番茄照片、30 張以上實拍照片</td><td>類別名稱、置中裁正方形、訓練／測試分開</td><td>TomatoDiseaseClassifier、準確率報告</td><td>Keras、coremltools、Mac、組員 1</td></tr>
+    <tr><td>A2 擷取並提供影像</td><td>葉片影像</td><td>640×480 JPEG、10 秒拍一張、熱點帳密</td><td>/latest 的 JPEG（附 X-Frame-Id）、實拍測試照</td><td>ESP32-CAM、組員 2</td></tr>
+    <tr><td>A3 辨識並顯示</td><td>/latest 的 JPEG</td><td>抓取週期、逾時 5 秒、裁切方式、門檻 0.6、中文對照</td><td>畫面結果或狀態訊息</td><td>iPhone、Core ML、TomatoDiseaseClassifier、組員 3</td></tr></tbody></table>
+</section>
+
+<section class="band" id="a1">
+  <h2><b>圖 4</b>IDEF0 A1：訓練分類模型（組員 1）</h2>
+  <figure><div class="draw" id="fA1"></div>
+  <figcaption>A12 的裁切方式要和 App 的 A32 一模一樣，不然訓練和手機看到的範圍不同。A14 用 ESP32 實拍照片測準確率；拿來調門檻的照片不能再拿來算最後的準確率。</figcaption></figure>
+  <table class="stack"><thead><tr><th>方塊</th><th>Input</th><th>Output</th><th>Control</th><th>Mechanism</th></tr></thead><tbody>
+    <tr><td>A11 收集整理照片</td><td>PlantVillage 公開資料、實拍照片</td><td>10 類照片</td><td>類別名稱一字不差</td><td>組員 1</td></tr>
+    <tr><td>A12 前處理</td><td>原始照片</td><td>置中裁正方形的照片</td><td>和 App 相同的裁切方式</td><td>批次腳本或預覽程式</td></tr>
+    <tr><td>A13 訓練</td><td>訓練集</td><td>模型候選</td><td>訓練／驗證分開</td><td>Keras（MobileNetV2）</td></tr>
+    <tr><td>A14 測試評估</td><td>模型、ESP32 實拍測試照（≥ 30 張）</td><td>準確率、各類錯誤</td><td>測試照不得用於訓練</td><td>Keras 評估</td></tr>
+    <tr><td>A15 匯出交付</td><td>通過的模型</td><td>TomatoDiseaseClassifier、準確率報告</td><td>輸出標籤字串</td><td>coremltools、Mac</td></tr></tbody></table>
+</section>
+
+<section class="band" id="a2">
+  <h2><b>圖 5</b>IDEF0 A2：擷取並提供影像（組員 2）</h2>
+  <figure><div class="draw" id="fA2"></div>
+  <figcaption>A23 和 A24 同時讀寫「最新照片」，這是共享資源，要用 mutex 或雙緩衝，不然 App 可能抓到寫一半的照片。</figcaption></figure>
+</section>
+
+<section class="band" id="a3">
+  <h2><b>圖 6</b>IDEF0 A3：辨識並顯示（組員 3）</h2>
+  <figure><div class="draw" id="fA3"></div>
+  <figcaption>A33 推論跑在 iPhone 的 Neural Engine，是報告要寫的「硬體加速模組」；A32 的裁切和縮放可以交給 GPU（Core Image）。</figcaption></figure>
+  <table class="stack"><thead><tr><th>方塊</th><th>Input</th><th>Output</th><th>Control</th><th>Mechanism</th></tr></thead><tbody>
+    <tr><td>A31 取得影像</td><td>計時事件</td><td>JPEG、frame id、成功或逾時</td><td>5 秒週期、逾時 5 秒、網址</td><td>URLSession</td></tr>
+    <tr><td>A32 前處理</td><td>JPEG</td><td>正方形影像</td><td>置中裁正方形、模型輸入尺寸</td><td>Core Image／Vision</td></tr>
+    <tr><td>A33 分類推論</td><td>正方形影像</td><td>類別、信心</td><td>—</td><td>Core ML、TomatoDiseaseClassifier</td></tr>
+    <tr><td>A34 判定</td><td>類別、信心、frame id</td><td>顯示狀態</td><td>門檻 0.6、中文對照</td><td>程式</td></tr>
+    <tr><td>A35 顯示</td><td>顯示狀態、照片</td><td>畫面</td><td>版面</td><td>SwiftUI</td></tr></tbody></table>
+</section>
+
+<section class="band" id="g0">
+  <h2><b>圖 7</b>Grafcet0：整個系統</h2>
+  <figure><div class="draw">
+  <svg viewBox="0 0 700 330" role="img" aria-label="Grafcet0：上電後用 AND 發散同時啟動相機和 App 兩個子控制器，兩邊不互等">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+    <g fill="none" stroke="currentColor" stroke-width="1.6">
+      <rect x="320" y="20" width="60" height="40"/><rect x="324" y="24" width="52" height="32"/>
+      <line x1="350" y1="60" x2="350" y2="110"/><line x1="330" y1="95" x2="370" y2="95" stroke-width="3"/>
+      <line x1="150" y1="110" x2="550" y2="110"/><line x1="150" y1="116" x2="550" y2="116"/>
+      <line x1="200" y1="116" x2="200" y2="160"/><line x1="500" y1="116" x2="500" y2="160"/>
+      <rect x="170" y="160" width="60" height="40"/><rect x="470" y="160" width="60" height="40" class="mine redl"/>
+      <line x1="230" y1="180" x2="270" y2="180"/><rect x="270" y="160" width="130" height="40"/>
+      <line x1="530" y1="180" x2="560" y2="180"/><rect x="560" y="160" width="120" height="40" class="redl"/>
+      <path d="M200,200V250H120V140H200" marker-end="url(#ar2)" stroke-dasharray="5 4"/>
+      <path d="M500,200V250H440V140H500" marker-end="url(#ar2)" stroke-dasharray="5 4"/>
+    </g>
+    <text x="350" y="45" text-anchor="middle" font-size="14" font-weight="700">X0</text><text x="380" y="99" font-size="12">start（上電）</text>
+    <text x="200" y="185" text-anchor="middle" font-size="14" font-weight="700">X1</text><text x="335" y="185" text-anchor="middle" font-size="12">Grafcet2 相機</text>
+    <text x="500" y="185" text-anchor="middle" font-size="14" font-weight="700" class="redt">X2</text><text x="620" y="185" text-anchor="middle" font-size="12" class="redt">Grafcet3 App</text>
+    <text x="160" y="270" text-anchor="middle" font-size="12">一直循環</text><text x="470" y="270" text-anchor="middle" font-size="12">一直循環</text>
+    <text x="350" y="310" text-anchor="middle" font-size="12">兩支線不匯合：唯一的連結是 /latest 這個 HTTP 介面</text>
+  </svg></div>
+  <figcaption>雙線是 AND 發散：同一個條件同時啟動兩支。這裡刻意不畫 AND 匯合，因為兩台裝置互不等待，這點要在報告裡寫成設計決策。</figcaption></figure>
+</section>
+
+<section class="band" id="g1">
+  <h2><b>圖 8</b>Grafcet1：模型訓練流程（組員 1）</h2>
+  <figure><div class="draw" id="fG1"></div>
+  <figcaption>A1 在系統執行前做完，所以 Grafcet1 是開發流程，不在 Grafcet0 的執行迴圈裡。第一版準不準不重要，第 3 天先交給組員 3 接通，之後直接換檔。</figcaption></figure>
+</section>
+
+<section class="band" id="g2">
+  <h2><b>圖 9</b>Grafcet2：ESP32-CAM（組員 2）</h2>
+  <figure><div class="draw" id="fG2"></div>
+  <figcaption>HTTP 回覆是另一條並行支線：收到請求 → 回最新照片（還沒有照片時回 503）→ 回到等待。它和 X23 共用「最新照片」。</figcaption></figure>
+</section>
+
+<section class="band" id="g3">
+  <h2><b>圖 10</b>Grafcet3：iPhone App（組員 3）</h2>
+  <figure><div class="draw" id="fG3"></div>
+  <figcaption>要花時間的轉移都用完成事件（http_ok、crop_done、infer_done），不寫 True。左邊是例外出口；X35 的三個出口互斥，先檢查「相同 frame id」。</figcaption></figure>
+</section>
+
+<section class="band" id="ic">
+  <h2><b>契約</b>介面契約和兩個要先改的規格</h2>
+  <table class="stack"><thead><tr><th>介面</th><th>內容</th><th>誰對誰</th></tr></thead><tbody>
+    <tr><td>GET /latest</td><td>200 image/jpeg，640×480，header <code>X-Frame-Id</code>；第一張拍好前回 503；逾時 5 秒</td><td>2 → 3</td></tr>
+    <tr><td>TomatoDiseaseClassifier</td><td>輸入 224×224 RGB 正方形影像（App 不做正規化）；輸出標籤字串大小寫完全是 <code>healthy</code>、<code>Bacterial_spot</code>、<code>Early_blight</code>、<code>Late_blight</code>、<code>Leaf_Mold</code>、<code>Septoria_leaf_spot</code>、<code>Spider_mites</code>、<code>Target_Spot</code>、<code>Tomato_mosaic_virus</code>、<code>Tomato_Yellow_Leaf_Curl_Virus</code></td><td>1 → 3</td></tr>
+    <tr><td>裁切方式</td><td>置中裁正方形，訓練和 App 一樣</td><td>1 ↔ 3</td></tr></tbody></table>
+  <div class="warn"><b>20 秒內顯示達不到：</b>相機 10 秒拍一張、App 10 秒抓一次，最壞情況葉子放下後要等 10 ＋ 10 秒，再加逾時和推論就超過 20 秒。建議 App 改成每 5 秒抓一次。</div>
+  <div class="warn"><b>App 分不出照片是不是新的：</b>相機停了，/latest 還是回同一張舊照片。建議 ESP32 回傳時加 <code>X-Frame-Id</code>，同一個號碼連續 3 次就顯示「相機沒有更新」。</div>
+</section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AR='<defs><marker id="M" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>';
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.fs||12}" text-anchor="${o.a||'start'}"${o.w?' font-weight="700"':''}${o.red?' class="redt"':''}>${esc(s)}</text>`;
+const line=(pts,o={})=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5"${o.dash?' stroke-dasharray="5 4"':''} marker-end="url(#M)"/>`;
+const box=(x,y,w,h,id,name,red)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${red?'var(--redbg)':'none'}" stroke="${red?'var(--red)':'currentColor'}" stroke-width="1.8"/>`+T(x+w/2,y+h/2-2,name,{a:'middle',fs:14,w:1,red})+T(x+w-6,y+h-8,id,{a:'end',fs:12,red});
+const svg=(w,h,label,body)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${AR}${body}</svg>`;
+
+// Figure 2: A-0
+document.getElementById('fAm0').innerHTML=svg(860,300,'A-0：一個方塊，左進影像，上方規格，右出結果，下方資源',
+  box(330,100,200,90,'A0','辨識番茄葉病害')+
+  line([[120,145],[328,145]])+T(115,140,'葉片影像（光）',{a:'end'})+
+  line([[430,30],[430,98]])+T(440,40,'規格：類別名稱、640×480 JPEG、週期、逾時 5 秒、門檻 0.6、20 秒內')+
+  line([[532,130],[700,130]])+T(706,126,'畫面結果')+T(706,142,'照片、病名、信心')+
+  line([[532,165],[700,165]])+T(706,170,'狀態訊息')+T(706,186,'無法判斷／未連線')+
+  line([[430,280],[430,192]])+T(440,272,'ESP32-CAM、iPhone、Mac（coremltools）、三位組員'));
+
+// Figure 3: A0 staircase
+const b1=[60,60],b2=[340,180],b3=[620,300],W=190,H=80;
+document.getElementById('fA0').innerHTML=svg(940,500,'A0：A1 訓練模型、A2 擷取影像、A3 辨識顯示；模型是 A3 的 Mechanism',
+  box(...b1,W,H,'A1','訓練分類模型')+box(...b2,W,H,'A2','擷取並提供影像')+box(...b3,W,H,'A3','辨識並顯示',1)+
+  // inputs
+  line([[10,90],[58,90]])+T(10,80,'訓練照片')+
+  line([[230,210],[338,210]])+T(230,200,'葉片影像')+
+  // A2 -> A3 input
+  line([[530,210],[580,210],[580,330],[618,330]])+T(586,262,'/latest JPEG')+
+  // A2 -> A1 real photos (feedback, input of A1)
+  line([[530,240],[560,240],[560,165],[30,165],[30,120],[58,120]],{dash:1})+T(300,158,'實拍照片 ≥ 30 張（第 4 天）')+
+  // A1 output model -> A3 mechanism
+  line([[250,90],[910,90],[910,440],[700,440],[700,382]])+T(258,84,'Core ML 模型')+T(706,430,'M：模型')+
+  // controls
+  line([[155,20],[155,58]])+T(162,30,'類別名稱、裁切')+
+  line([[435,140],[435,178]])+T(442,150,'640×480、10 秒')+
+  line([[715,260],[715,298]])+T(722,270,'門檻 0.6、逾時')+
+  // outputs
+  line([[812,330],[900,330]])+T(818,320,'畫面結果')+
+  line([[250,120],[300,120]])+T(306,124,'準確率報告')+
+  // mechanisms
+  line([[155,175],[155,142]])+T(162,172,'Keras')+
+  line([[435,295],[435,262]])+T(442,292,'ESP32-CAM')+
+  line([[640,420],[640,382]])+T(560,412,'iPhone'));
+
+// generic chain for A2 / A3
+function chain(el,label,items,red){
+  const W=150,H=64,dx=170,dy=74,x0=40,y0=50;let s='';
+  items.forEach((b,i)=>{const x=x0+i*dx,y=y0+i*dy;
+    s+=box(x,y,W,H,b.id,b.n,red);
+    if(i<items.length-1){s+=line([[x+W,y+H/2],[x+W+10,y+H/2],[x+W+10,y+dy+H/2],[x+dx-2,y+dy+H/2]]);s+=T(x+W+4,y+H/2-6,b.o)}
+    else{s+=line([[x+W,y+H/2],[x+W+70,y+H/2]]);s+=T(x+W+6,y+H/2-6,b.o)}
+    s+=line([[x+W/2,y-26],[x+W/2,y-2]]);s+=T(x+W/2+6,y-16,b.c);
+    s+=line([[x+30,y+H+24],[x+30,y+H+2]]);s+=T(x+36,y+H+22,b.m);
+  });
+  s+=line([[8,y0+H/2],[x0-2,y0+H/2]]);s+=T(4,y0+H/2-8,items[0].i);
+  const w=x0+items.length*dx+120,h=y0+items.length*dy+40;
+  document.getElementById(el).innerHTML=svg(w,h,label,s);
+}
+chain('fA1','A1 拆成收集照片、前處理、訓練、測試評估、匯出交付',[
+  {id:'A11',n:'收集整理照片',i:'公開資料集',o:'10 類照片',c:'類別名稱',m:'組員 1'},
+  {id:'A12',n:'前處理',o:'正方形照片',c:'同 App 裁切',m:'批次腳本'},
+  {id:'A13',n:'訓練',o:'模型候選',c:'訓練／驗證分開',m:'Keras'},
+  {id:'A14',n:'測試評估',o:'準確率',c:'實拍測試照',m:'Keras'},
+  {id:'A15',n:'匯出交付',o:'Core ML 模型',c:'標籤字串',m:'coremltools'}],0);
+chain('fA2','A2 拆成初始化、定時拍照、更新最新照片、回覆 HTTP',[
+  {id:'A21',n:'初始化相機與熱點',i:'設定',o:'cam_ok',c:'腳位、帳密',m:'esp_camera'},
+  {id:'A22',n:'定時拍照',o:'JPEG 影格',c:'VGA、10 秒',m:'OV2640'},
+  {id:'A23',n:'更新最新照片',o:'最新照片＋id',c:'只留一張',m:'PSRAM'},
+  {id:'A24',n:'回覆 HTTP',o:'JPEG／503',c:'/latest',m:'WebServer'}],0);
+chain('fA3','A3 拆成取得影像、前處理、分類推論、判定、顯示',[
+  {id:'A31',n:'取得影像',i:'計時事件',o:'JPEG、id',c:'5 秒、逾時 5 秒',m:'URLSession'},
+  {id:'A32',n:'前處理',o:'正方形影像',c:'置中裁切',m:'Core Image'},
+  {id:'A33',n:'分類推論',o:'類別、信心',c:'—',m:'Core ML 模型'},
+  {id:'A34',n:'判定',o:'顯示狀態',c:'門檻 0.6',m:'程式'},
+  {id:'A35',n:'顯示',o:'畫面',c:'版面',m:'SwiftUI'}],1);
+
+// GRAFCET drawer: steps vertical, action box right, exceptions as jumps on the left
+function grafcet(el,label,steps,loopTo,red){
+  const X=230,SW=64,SH=40,G=96,AX=330;let s='',y=20;
+  steps.forEach((st,i)=>{
+    const init=i===0,cls=red?'var(--red)':'currentColor';
+    s+=`<rect x="${X}" y="${y}" width="${SW}" height="${SH}" fill="none" stroke="${cls}" stroke-width="1.8"/>`;
+    if(init)s+=`<rect x="${X+4}" y="${y+4}" width="${SW-8}" height="${SH-8}" fill="none" stroke="${cls}" stroke-width="1.4"/>`;
+    s+=T(X+SW/2,y+25,st.x,{a:'middle',fs:14,w:1,red});
+    s+=`<line x1="${X+SW}" y1="${y+SH/2}" x2="${AX}" y2="${y+SH/2}" stroke="currentColor" stroke-width="1.4"/><rect x="${AX}" y="${y+4}" width="330" height="${SH-8}" fill="none" stroke="currentColor" stroke-width="1.2"/>`+T(AX+8,y+SH/2+5,st.a);
+    if(st.t){const ty=y+SH+28;
+      s+=`<line x1="${X+SW/2}" y1="${y+SH}" x2="${X+SW/2}" y2="${y+G}" stroke="currentColor" stroke-width="1.6"/><line x1="${X+SW/2-16}" y1="${ty}" x2="${X+SW/2+16}" y2="${ty}" stroke="currentColor" stroke-width="3.5"/>`+T(X+SW/2+22,ty+5,st.t);
+      (st.alt||[]).forEach((a,k)=>{const ay=y+SH+12+k*16;
+        s+=`<line x1="${X}" y1="${ay}" x2="${X-14}" y2="${ay}" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"/><line x1="${X-14}" y1="${ay-6}" x2="${X-14}" y2="${ay+6}" stroke="currentColor" stroke-width="3"/>`+T(X-20,ay+4,a,{a:'end'});
+      });
+    }
+    y+=G;
+  });
+  const last=y-G+SH,top=20+loopTo*G+SH/2;
+  s+=`<polyline points="${X+SW/2},${last} ${X+SW/2},${last+20} ${X+SW+20},${last+20}" fill="none" stroke="currentColor" stroke-width="1.6"/>`;
+  s+=T(X+SW+26,last+25,steps.at(-1).back);
+  document.getElementById(el).innerHTML=svg(700,y-G+SH+50,label,s);
+}
+grafcet('fG1','Grafcet1：確認規格、收集照片、裁切、訓練、測試、交付，準確率不夠就回去加資料',[
+  {x:'X10',a:'和組員 3 確認類別名稱、裁切方式',t:'spec_ok'},
+  {x:'X11',a:'收集整理照片（每類先 300 張）',t:'data_ready'},
+  {x:'X12',a:'置中裁正方形',t:'crop_done'},
+  {x:'X13',a:'Keras 訓練',t:'train_done',alt:['train_fail → X11（檢查資料）']},
+  {x:'X14',a:'用 ESP32 實拍照片測準確率',t:'report_done'},
+  {x:'X15',a:'轉成 Core ML 模型，交給組員 3',back:'不夠準或拿到新實拍照 → 回 X11'}],1,0);
+grafcet('fG2','Grafcet2：初始化、等待、拍照、更新照片，循環',[
+  {x:'X20',a:'init_camera(); start_ap(); start_http()',t:'cam_ok · ap_ok',alt:['init_fail → X2E（閃燈、印錯誤）']},
+  {x:'X21',a:'等待',t:'tick_10s'},
+  {x:'X22',a:'fb = esp_camera_fb_get()',t:'fb_ok',alt:['fb_fail → X21（計數）']},
+  {x:'X23',a:'更新最新照片；frame_id++',back:'stored → 回 X21'}],1,0);
+grafcet('fG3','Grafcet3：載入模型、等待、抓照片、裁切、推論、判定、顯示，循環',[
+  {x:'X30',a:'載入 Core ML 模型；啟動計時',t:'model_ok',alt:['model_fail → X3E 模型載入失敗']},
+  {x:'X31',a:'等待',t:'tick（5 秒）'},
+  {x:'X32',a:'GET /latest',t:'http_ok · jpeg_ok',alt:['timeout_5s ＋ http_err → X38 未連線']},
+  {x:'X33',a:'置中裁正方形、縮放',t:'crop_done',alt:['crop_fail（壞照片）→ X38']},
+  {x:'X34',a:'Core ML 推論',t:'infer_done'},
+  {x:'X35',a:'比對 frame id、比門檻',t:'conf ≥ 0.6',alt:['同一 id 連續 3 次 → X39 相機沒有更新','conf < 0.6 → X37 無法判斷']},
+  {x:'X36',a:'顯示照片＋中文病名＋信心',back:'shown → 回 X31（X37、X38、X39 顯示完也回 X31）'}],1,1);
+}
+</script>
+</body>
+</html>
